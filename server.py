@@ -109,7 +109,12 @@ def create_app():
                     closing.add(task)
                     task.add_done_callback(closing.discard)
                 elif room.host in room.peers:
-                    await room.peers[room.host].send_json({"op": "left", "id": peer})
+                    host_ws = room.peers[room.host]
+                    if not host_ws.closed:
+                        try:
+                            await host_ws.send_json({"op": "left", "id": peer})
+                        except ConnectionResetError:
+                            pass
         return ws
 
     app.router.add_get("/health", health)
